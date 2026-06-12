@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Savanna Quest - 草原密碼傳說</title>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:"Microsoft JhengHei",sans-serif;
+}
+
+body{
+background:
+linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),
+url("https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=1600");
+background-size:cover;
+background-position:center;
+min-height:100vh;
+color:white;
+}
+
+.container{
+max-width:1000px;
+margin:auto;
+padding:20px;
+}
+
+header{
+text-align:center;
+padding:30px 0;
+}
+
+h1{
+font-size:3rem;
+text-shadow:3px 3px 10px black;
+}
+
+.subtitle{
+margin-top:10px;
+font-size:1.1rem;
+}
+
+.panel{
+background:rgba(0,0,0,.55);
+backdrop-filter:blur(4px);
+border-radius:20px;
+padding:20px;
+margin-top:20px;
+}
+
+.level{
+font-size:1.5rem;
+color:#ffd54f;
+}
+
+.stats{
+display:flex;
+gap:20px;
+margin-top:15px;
+flex-wrap:wrap;
+}
+
+.card{
+background:rgba(255,255,255,.1);
+padding:10px 15px;
+border-radius:12px;
+}
+
+input{
+width:220px;
+padding:12px;
+font-size:1.3rem;
+text-align:center;
+border:none;
+border-radius:10px;
+margin-right:10px;
+}
+
+button{
+padding:12px 18px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:1rem;
+font-weight:bold;
+}
+
+.guessBtn{
+background:#ffca28;
+}
+
+.musicBtn{
+background:#26a69a;
+color:white;
+}
+
+.history{
+margin-top:20px;
+max-height:300px;
+overflow:auto;
+}
+
+.row{
+padding:8px;
+margin:6px 0;
+background:rgba(255,255,255,.1);
+border-radius:8px;
+}
+
+.rewardArea{
+display:flex;
+gap:10px;
+flex-wrap:wrap;
+margin-top:15px;
+}
+
+.badge{
+background:gold;
+color:black;
+padding:10px 15px;
+border-radius:30px;
+font-weight:bold;
+}
+
+.modal{
+position:fixed;
+inset:0;
+background:rgba(0,0,0,.8);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+
+.modalContent{
+background:white;
+color:black;
+padding:30px;
+border-radius:20px;
+text-align:center;
+width:90%;
+max-width:500px;
+animation:pop .5s;
+}
+
+@keyframes pop{
+from{
+transform:scale(.5);
+opacity:0;
+}
+to{
+transform:scale(1);
+opacity:1;
+}
+}
+
+.rewardTitle{
+font-size:2rem;
+color:#f57c00;
+}
+
+.final{
+font-size:3rem;
+}
+
+.footer{
+margin-top:20px;
+text-align:center;
+opacity:.8;
+}
+
+@media(max-width:600px){
+
+h1{
+font-size:2rem;
+}
+
+input{
+width:100%;
+margin-bottom:10px;
+}
+
+button{
+width:100%;
+margin-top:5px;
+}
+
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<h1>🌍 Savanna Quest</h1>
+<div class="subtitle">
+草原密碼傳說｜1A2B大冒險
+</div>
+</header>
+
+<div class="panel">
+
+<div class="level" id="levelText">
+第 1 關 - 草原入口
+</div>
+
+<div class="stats">
+<div class="card">
+猜測次數：
+<span id="guessCount">0</span>
+</div>
+
+<div class="card">
+目前位數：
+<span id="digitCount">4</span>
+</div>
+</div>
+
+<br>
+
+<input id="guessInput" placeholder="輸入數字">
+
+<button class="guessBtn" onclick="submitGuess()">
+猜測
+</button>
+
+<br><br>
+
+<button class="musicBtn" onclick="toggleMusic()">
+🎵 音樂開關
+</button>
+
+<div class="history" id="history"></div>
+
+<div class="rewardArea" id="rewardArea"></div>
+
+</div>
+
+<div class="footer">
+🏜️ 探索非洲大草原的智慧密碼
+</div>
+
+</div>
+
+<audio id="bgm" loop>
+<source src="music/savanna.mp3" type="audio/mpeg">
+</audio>
+
+<div class="modal" id="modal">
+
+<div class="modalContent">
+
+<h2 class="rewardTitle">
+🎉 關卡完成！
+</h2>
+
+<p id="rewardText"></p>
+
+<br>
+
+<button onclick="nextLevel()">
+前往下一關
+</button>
+
+</div>
+
+</div>
+
+<script>
+
+const levels = [
+{
+digits:4,
+name:"草原入口",
+reward:"🥉 草原徽章"
+},
+{
+digits:5,
+name:"智慧象神殿",
+reward:"🥈 象神護符"
+},
+{
+digits:6,
+name:"獅王試煉",
+reward:"🥇 王者披風"
+}
+];
+
+let currentLevel=0;
+let answer="";
+let guessCount=0;
+let musicPlaying=false;
+
+generateAnswer();
+
+function generateAnswer(){
+
+let digits=levels[currentLevel].digits;
+
+let arr=[];
+
+while(arr.length<digits){
+
+let n=Math.floor(Math.random()*10);
+
+if(!arr.includes(n)){
+arr.push(n);
+}
+
+}
+
+answer=arr.join("");
+
+document.getElementById("digitCount")
+.textContent=digits;
+
+console.log(answer);
+
+}
+
+function submitGuess(){
+
+const input=document.getElementById("guessInput");
+const guess=input.value.trim();
+
+if(guess.length!==levels[currentLevel].digits){
+alert("位數不正確");
+return;
+}
+
+guessCount++;
+
+document.getElementById("guessCount")
+.textContent=guessCount;
+
+let A=0;
+let B=0;
+
+for(let i=0;i<guess.length;i++){
+
+if(guess[i]===answer[i]){
+A++;
+}
+else if(answer.includes(guess[i])){
+B++;
+}
+
+}
+
+const row=document.createElement("div");
+
+row.className="row";
+
+row.innerHTML=
+`${guess} ➜ ${A}A${B}B`;
+
+document.getElementById("history")
+.prepend(row);
+
+if(A===answer.length){
+
+showReward();
+
+}
+
+input.value="";
+
+}
+
+function showReward(){
+
+const reward=levels[currentLevel].reward;
+
+document.getElementById("rewardText")
+.innerHTML=
+`
+獲得獎勵：<br><br>
+<h2>${reward}</h2>
+`;
+
+document.getElementById("rewardArea")
+.innerHTML +=
+`
+<div class="badge">
+${reward}
+</div>
+`;
+
+document.getElementById("modal")
+.style.display="flex";
+
+}
+
+function nextLevel(){
+
+document.getElementById("modal")
+.style.display="none";
+
+currentLevel++;
+
+if(currentLevel>=levels.length){
+
+document.body.innerHTML=
+`
+<div style="
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+text-align:center;
+color:white;
+background:black;
+flex-direction:column;
+">
+
+<div class="final">
+👑 Savanna Master
+</div>
+
+<h2>恭喜完成所有試煉！</h2>
+
+<p>總猜測次數：${guessCount}</p>
+
+</div>
+`;
+
+return;
+}
+
+document.getElementById("history").innerHTML="";
+
+document.getElementById("levelText")
+.innerHTML=
+`第 ${currentLevel+1} 關 - ${levels[currentLevel].name}`;
+
+generateAnswer();
+
+}
+
+function toggleMusic(){
+
+const music=document.getElementById("bgm");
+
+if(musicPlaying){
+
+music.pause();
+musicPlaying=false;
+
+}else{
+
+music.play();
+musicPlaying=true;
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
